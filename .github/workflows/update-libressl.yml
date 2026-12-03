@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'LibreSSL version (e.g., 4.2.1)'
+        description: 'LibreSSL version (e.g., 4.3.3)'
         required: true
-        default: '4.2.1'
+        default: '4.3.3'
       branch:
         description: 'Push to this branch (leave empty to create a new branch and PR)'
         required: false

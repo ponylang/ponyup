@@ -1,4 +1,4 @@
-$version = if ($env:LIBRESSL_VERSION) { $env:LIBRESSL_VERSION } else { "4.2.1" }
+$version = if ($env:LIBRESSL_VERSION) { $env:LIBRESSL_VERSION } else { "4.3.3" }
 
 $arch = [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture
 if ($arch -ieq "X64") {

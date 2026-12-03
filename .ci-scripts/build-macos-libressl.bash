@@ -9,13 +9,13 @@
 # compiled code targets the same generic CPUs as nightlies and releases.
 #
 # Environment:
-#   LIBRESSL_VERSION  LibreSSL version to build (default: 4.2.1)
+#   LIBRESSL_VERSION  LibreSSL version to build (default: 4.3.3)
 #
 
 set -o errexit
 set -o nounset
 
-LIBRESSL_VERSION="${LIBRESSL_VERSION:-4.2.1}"
+LIBRESSL_VERSION="${LIBRESSL_VERSION:-4.3.3}"
 
 # Determine architecture and map to directory name
 UNAME_M=$(uname -m)
@@ -50,12 +50,20 @@ tar xzf "${WORK_DIR}/${TARBALL}" -C "${WORK_DIR}"
 SRC_DIR="${WORK_DIR}/libressl-${LIBRESSL_VERSION}"
 BUILD_DIR="${WORK_DIR}/build"
 
+# ponyc links macOS programs for the minimum version set by PONY_OSX_PLATFORM
+# in ponyc's CMakeLists.txt. The deployment target must not be newer than that
+# version. Objects built for a newer macOS than the program's minimum produce a
+# linker warning for each object, and can use system APIs that the oldest
+# supported macOS doesn't have.
+MACOS_DEPLOYMENT_TARGET="13.0"
+
 echo "Building static libraries for ${CMAKE_ARCH}..."
 cmake -B "${BUILD_DIR}" -S "${SRC_DIR}" \
   -DBUILD_SHARED_LIBS=OFF \
   -DLIBRESSL_APPS=OFF \
   -DLIBRESSL_TESTS=OFF \
-  -DCMAKE_OSX_ARCHITECTURES="${CMAKE_ARCH}"
+  -DCMAKE_OSX_ARCHITECTURES="${CMAKE_ARCH}" \
+  -DCMAKE_OSX_DEPLOYMENT_TARGET="${MACOS_DEPLOYMENT_TARGET}"
 
 cmake --build "${BUILD_DIR}" --parallel
 
