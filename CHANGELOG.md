@@ -9,6 +9,7 @@ All notable changes to this project will be documented in this file. This projec
 
 ### Added
 
+- Add Debian 13 as a supported platform ([PR #525](https://github.com/ponylang/ponyup/pull/525))
 
 ### Changed
 
