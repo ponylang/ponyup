@@ -2,17 +2,11 @@
 
 All notable changes to this project will be documented in this file. This project adheres to [Semantic Versioning](http://semver.org/) and [Keep a CHANGELOG](http://keepachangelog.com/).
 
-## [unreleased] - unreleased
-
-### Fixed
-
+## [0.17.1] - 2026-12-09
 
 ### Added
 
 - Add Debian 13 as a supported platform ([PR #525](https://github.com/ponylang/ponyup/pull/525))
-
-### Changed
-
 
 ## [0.17.0] - 2026-11-26
 
