@@ -25,6 +25,56 @@ json_field() {
   echo "${json}" | sed "s/.*\"${key}\"${value_pattern}.*/\\1/"
 }
 
+match_gnu_distro() {
+  case "$1" in
+  *"Ubuntu 26.04"*)
+    platform_triple_distro="ubuntu26.04"
+    ;;
+  *"Ubuntu 24.04"*)
+    platform_triple_distro="ubuntu24.04"
+    ;;
+  *"Pop!_OS 24.04"*)
+    platform_triple_distro="ubuntu24.04"
+    ;;
+  *"Debian GNU/Linux 13 "* | *"Debian GNU/Linux 13")
+    platform_triple_distro="debian13"
+    ;;
+  *) ;;
+  esac
+}
+
+detect_gnu_distro() {
+  os_release_primary=$1
+  os_release_fallback=$2
+  if command -v lsb_release >/dev/null 2>&1; then
+    if distro_description=$(lsb_release -d 2>/dev/null); then
+      match_gnu_distro "${distro_description}"
+    fi
+  fi
+  if [ -z "${platform_triple_distro}" ]; then
+    os_release=""
+    if [ -r "${os_release_primary}" ]; then
+      os_release="${os_release_primary}"
+    elif [ -r "${os_release_fallback}" ]; then
+      os_release="${os_release_fallback}"
+    fi
+    if [ -n "${os_release}" ]; then
+      distro_description=$(sed -n 's/^PRETTY_NAME=//p' "${os_release}" | tail -n 1 || true)
+      case "${distro_description}" in
+      \"*\")
+        distro_description=${distro_description#\"}
+        distro_description=${distro_description%\"}
+        ;;
+      \'*\')
+        distro_description=${distro_description#\'}
+        distro_description=${distro_description%\'}
+        ;;
+      esac
+      match_gnu_distro "${distro_description}"
+    fi
+  fi
+}
+
 DEFAULT="\033[39m"
 BLUE="\033[34m"
 RED="\033[31m"
@@ -85,18 +135,7 @@ case "${uname_s}" in
 Linux*)
   case $(cc -dumpmachine) in
   *gnu)
-    case "$(lsb_release -d)" in
-    *"Ubuntu 26.04"*)
-      platform_triple_distro="ubuntu26.04"
-      ;;
-    *"Ubuntu 24.04"*)
-      platform_triple_distro="ubuntu24.04"
-      ;;
-    *"Pop!_OS 24.04"*)
-      platform_triple_distro="ubuntu24.04"
-      ;;
-    *) ;;
-    esac
+    detect_gnu_distro /etc/os-release /usr/lib/os-release
     ;;
   *musl)
     case "$(cat /etc/alpine-release)" in

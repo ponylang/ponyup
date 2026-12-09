@@ -94,6 +94,8 @@ jobs:
         run: make test
       - name: Check test runner isolation
         run: python3 .ci-scripts/test-runner-isolation.py build/release/test
+      - name: Test ponyup-init.sh distro detection
+        run: python3 .ci-scripts/test-ponyup-init.py
 
   arm64-macos:
     name: arm64 MacOS tests
