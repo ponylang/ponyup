@@ -21,7 +21,7 @@ Use this skill when adding a Linux distro/version where ponyup needs to provide 
 - **Both arches by default.** The multi-platform image builds linux/amd64 and linux/arm64 from one Dockerfile. Don't restrict arches without a concrete reason.
 - **Multi-arch image gets a date-stamp tag** (`YYYYMMDD`).
 - **Tier 1 vs tier 2 split is an ASK.** Skill describes the current convention as context (latest x86-64 of each distro family in `pr.yml` / tier 1; everything else, including all arm64, in `ponyup-tier2.yml` / tier 2) but does not enforce it. The user picks per arch.
-- **SSL choice is an ASK.** Skill describes precedent (Alpine entries use `SSL=libressl` + `libressl-dev`; Ubuntu entries use `SSL=3.0.x` + `libssl-dev`) but does not pick. The user picks based on what the new distro packages and what we want to test against. The choice has **three downstream consistency requirements** — they must all agree, or the bootstrap test fails at link time deep in CI:
+- **SSL choice is an ASK.** Skill describes precedent (Alpine entries use `SSL=libressl` + `libressl-dev`; Debian and Ubuntu entries use `SSL=3.0.x` + `libssl-dev`) but does not pick. The user picks based on what the new distro packages and what we want to test against. The choice has **three downstream consistency requirements** — they must all agree, or the bootstrap test fails at link time deep in CI:
   1. The Dockerfile installs the matching dev package.
   2. The `SSL=` value in the bootstrap test job in `pr.yml`/`ponyup-tier2.yml` matches.
   3. `.ci-scripts/test-bootstrap.sh` passes the same value through to `ponyup`.
@@ -68,7 +68,7 @@ git checkout -b add-<distro>-<version>-bootstrap-platform
 
 Before writing the Dockerfile, surface the SSL decision to the user:
 
-> "What `SSL=` value should the new bootstrap test use, and which dev package should the Dockerfile install? Existing precedent: Alpine entries use `SSL=libressl` + `libressl-dev`; Ubuntu entries use `SSL=3.0.x` + `libssl-dev`. The right choice depends on what the new distro packages and what you want to test against."
+> "What `SSL=` value should the new bootstrap test use, and which dev package should the Dockerfile install? Existing precedent: Alpine entries use `SSL=libressl` + `libressl-dev`; Debian and Ubuntu entries use `SSL=3.0.x` + `libssl-dev`. The right choice depends on what the new distro packages and what you want to test against."
 
 Surface the precedent as context. Don't pick for the user. Wait for the answer before proceeding to step 3.
 
@@ -89,9 +89,9 @@ mkdir -p .ci-dockerfiles/<distro><version>-bootstrap-tester
 - `FROM <distro>:<version>` — bump the version.
 - The SSL dev package — match the SSL choice from step 2.
 
-Don't enumerate the package list yourself; copy it. Each distro family has accumulated specifics that aren't obvious from the conceptual list (e.g. Ubuntu Dockerfiles install `lsb-release` so `ponyup-init.sh`'s `lsb_release -d` detection works inside the container, plus `ca-certificates` and a `git config --global --add safe.directory` line). Don't trim packages without a concrete reason; the smoke test in step 4 will surface what's actually missing.
+Don't enumerate the package list yourself; copy it. Each distro family has accumulated specifics that aren't obvious from the conceptual list (e.g. Debian Dockerfiles install `gcc` and `libc6-dev` for `ponyc`'s runtime libraries, plus `ca-certificates` and a `git config --global --add safe.directory` line; `lsb-release` is no longer required for new glibc Dockerfiles because `ponyup-init.sh` falls back to `/etc/os-release` when `lsb_release` is absent). Don't trim packages without a concrete reason; the smoke test in step 4 will surface what's actually missing.
 
-For Alpine adds, `alpine3.24-bootstrap-tester/Dockerfile` is the same-distro exemplar. For Ubuntu adds, `ubuntu24.04-bootstrap-tester/Dockerfile` is. (The cross-distro structural exemplar — for shape only, not contents — is the most recent Alpine bootstrap-tester.)
+For Alpine adds, `alpine3.24-bootstrap-tester/Dockerfile` is the same-distro exemplar. For Debian adds, `debian13-bootstrap-tester/Dockerfile` is. For Ubuntu adds, `ubuntu26.04-bootstrap-tester/Dockerfile` is. (The cross-distro structural exemplar — for shape only, not contents — is the most recent Alpine bootstrap-tester.)
 
 If adding a distro that isn't Alpine or Ubuntu, verify the base image is multi-arch first:
 
@@ -249,10 +249,10 @@ You're adding **two jobs total — one per arch**. Pick a same-arch exemplar fro
 | Tier 1 x86-64 | `x86-64-alpine3_24-bootstrap` (`pr.yml`) | `runs-on: ubuntu-latest` + `container:` block |
 | Tier 1 arm64 | *no precedent today* (see note below) | — |
 | Tier 2 x86-64 | `x86-64-ubuntu24_04-bootstrap` (`ponyup-tier2.yml`) | `runs-on: ubuntu-latest` + `container:` block |
-| Tier 2 arm64, **Alpine add** | `arm64-alpine3_24-bootstrap` (`ponyup-tier2.yml`) | `runs-on: ubuntu-24.04-arm` + manual `docker pull` / `docker run` |
-| Tier 2 arm64, **Ubuntu add** | `arm64-ubuntu24_04-bootstrap` (`ponyup-tier2.yml`) | `runs-on: ubuntu-24.04-arm` + `container:` block |
+| Tier 2 arm64, **Alpine (musl) add** | `arm64-alpine3_24-bootstrap` (`ponyup-tier2.yml`) | `runs-on: ubuntu-24.04-arm` + manual `docker pull` / `docker run` |
+| Tier 2 arm64, **Debian/Ubuntu (glibc) add** | `arm64-debian13-bootstrap` or `arm64-ubuntu26_04-bootstrap` (`ponyup-tier2.yml`) | `runs-on: ubuntu-24.04-arm` + `container:` block |
 
-**The arm64 shape splits by distro family in tier 2**: Alpine arm64 uses manual `docker pull`/`docker run` (musl/arm64 GH Actions limitation with `container:`), Ubuntu arm64 uses the `container:` block. Pick the same-distro-family exemplar; don't copy the Alpine shape onto a Ubuntu add.
+**The arm64 shape splits by libc family in tier 2**: Alpine (musl) arm64 uses manual `docker pull`/`docker run` (musl/arm64 GH Actions limitation with `container:`), while Debian/Ubuntu (glibc) arm64 uses the `container:` block. Pick the same-libc-family exemplar; don't copy the Alpine shape onto a glibc add.
 
 **Tier 1 arm64**: no arm64 Linux bootstrap job exists in `pr.yml` today. If the user picked tier 1 for arm64 in step 10, copy the matching tier-2 arm64 shape (Alpine or Ubuntu) and drop the tier-2-specific pieces:
 - `needs: check-for-changes`
@@ -278,7 +278,8 @@ The bootstrap test in step 11 exercises `ponyup-init.sh` end-to-end on the new d
 Add the distro detection case in the appropriate `case` block:
 
 - **Alpine**: `*<version>.*` → `alpine<version>` in the musl block (under `case "$(cat /etc/alpine-release)"`).
-- **Ubuntu**: `*"Ubuntu <version>"*` → `ubuntu<version>` in the gnu block (under `case "$(lsb_release -d)"`). Also add derivative-distro cases that already ship with this Ubuntu version:
+- **Debian**: `*"Debian GNU/Linux <version> "* | *"Debian GNU/Linux <version>"` → `debian<version>` in `match_gnu_distro` (called by `detect_gnu_distro`, which checks `lsb_release -d` first and falls back to `PRETTY_NAME` in `/etc/os-release` and `/usr/lib/os-release`).
+- **Ubuntu**: `*"Ubuntu <version>"*` → `ubuntu<version>` in `match_gnu_distro`. Also add derivative-distro cases that already ship with this Ubuntu version:
   - **Pop!_OS**: tracks Ubuntu LTS version directly. Pop!_OS X.Y → `ubuntu<X.Y>`.
   - **Linux Mint**: uses its own counter. Mint 22 = Ubuntu 24.04, Mint 23 = Ubuntu 26.04 (if precedent holds; verify against current Mint release notes before adding).
 
