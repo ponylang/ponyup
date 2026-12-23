@@ -242,25 +242,25 @@ class val Package is Comparable[Package box]
       [application.name(); channel; version; platform()
       ].values())
 
-type CPU is ((AMD64 | ARM64) & _CPU)
+type CPU is (AMD64 | ARM64)
 
-interface val _CPU is (Equatable[_OS] & Stringable)
+interface val _CPU is (Equatable[_CPU] & Stringable)
 
-primitive AMD64 is _OS
+primitive AMD64 is _CPU
   """
   The x86_64 CPU architecture.
   """
 
   fun string(): String => "x86_64"
 
-primitive ARM64 is _OS
+primitive ARM64 is _CPU
   """
   The ARM64/AArch64 CPU architecture.
   """
 
   fun string(): String => "arm64"
 
-type OS is ((Linux | Darwin | Windows) & _OS)
+type OS is (Linux | Darwin | Windows)
 
 interface val _OS is (Equatable[_OS] & Stringable)
 
