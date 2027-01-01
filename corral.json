@@ -2,7 +2,7 @@
   "deps": [
     {
       "locator": "github.com/ponylang/appdirs.git",
-      "version": "0.3.0"
+      "version": "ac049cc8339e4aaf09367750686e0e4f7bbe7218"
     }
   ],
   "info": {
